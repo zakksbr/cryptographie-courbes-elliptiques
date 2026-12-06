@@ -1,0 +1,17 @@
+image: python:3.12
+
+stages:
+  - test
+
+tests:
+  stage: test
+  before_script:
+    - cd ecc_project
+    - pip install -r requirements.txt
+  script:
+    - python verifier_conformite.py
+    - python -m pytest -v --junitxml=report.xml
+  artifacts:
+    when: always
+    reports:
+      junit: ecc_project/report.xml

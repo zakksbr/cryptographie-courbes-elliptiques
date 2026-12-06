@@ -1,0 +1,15 @@
+# Fichiers système macOS
+.DS_Store
+._*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+report.xml
+
+# Éditeurs
+.vscode/
+.idea/

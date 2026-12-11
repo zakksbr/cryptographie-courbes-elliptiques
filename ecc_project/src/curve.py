@@ -37,26 +37,86 @@ class Point:
 class EllipticCurve:
     """Courbe sous forme courte de Weierstrass : y^2 = x^3 + a*x + b (mod p)."""
 
-    def __init__(self, p: int, a: int, b: int):
+    def __init__(self, p: int, a: int, b: int): # Si 4a³ + 27b² ≡ 0 (mod p), la courbe est singulière.
         # TODO (Jalon 1) : lever ValueError si la courbe est singulière
+       
+        valeurCourbe = 4 * a**3 + 27 * b**2 
+        discriminant = valeurCourbe % p 
+
+        if  discriminant == 0 : 
+            raise ValueError(" courbe singulière : 4a³ + 27b² ≡ 0 (mod p)  ")
+       
         self.p = p
         self.a = a % p
         self.b = b % p
+        
 
-    def is_on_curve(self, pt: Point) -> bool:
+    def is_on_curve(self, pt: Point) -> bool: # y² ≡ x³ + a·x + b (mod p) pour etre egale 
         """Vrai si pt appartient à la courbe (O y appartient toujours)."""
-        # TODO (Jalon 1)
-        raise NotImplementedError
 
-    def neg(self, P: Point) -> Point:
+        if pt.is_infinity  : 
+            return True
+
+        gauche = (pt.y**2)% self.p
+        droite = (pt.x**3 + self.a * pt.x + self.b) %self.p
+        
+        return gauche == droite 
+
+
+    
+
+    def neg(self, P: Point) -> Point: # on change que l'inverse de y 
         """Opposé de P."""
-        # TODO (Jalon 1)
-        raise NotImplementedError
+        if P.is_infinity:
+            return Point.infinity()
+
+        return Point(P.x, (-P.y) % self.p)
+
+
+
+
+    
 
     def add(self, P: Point, Q: Point) -> Point:
         """Loi de groupe P + Q : suivre l'algorithme en 4 étapes du sujet."""
-        # TODO (Jalon 1)
-        raise NotImplementedError
+        p = self.p
+
+        # ÉTAPE 1 : le neutre O (comme 0 + 5 = 5)
+        # O + Q = Q  et  P + O = P
+        if P.is_infinity:
+            return Q
+        if Q.is_infinity:
+            return P
+
+        # ÉTAPE 2 : points opposés -> droite verticale -> résultat O
+        # Si x1 = x2 et y1 + y2 ≡ 0 (mod p), alors P + Q = O
+        # (couvre aussi le doublement d'un point avec y = 0)
+        if P.x == Q.x and (P.y + Q.y) % p == 0:
+            return Point.infinity()
+
+        # ÉTAPE 3 : la pente λ (« lam », car lambda est un mot réservé de Python)
+        # On ne divise pas dans F_p : on multiplie par l'inverse modulaire.
+        if P.x == Q.x and P.y == Q.y:
+            # P = Q : doublement, on prend la TANGENTE
+            # λ = (3·x1² + a) · (2·y1)⁻¹  mod p
+            lam = (3 * P.x**2 + self.a) * mod_inverse(2 * P.y, p) % p
+        else:
+            # P ≠ Q : addition, on prend la SÉCANTE (droite entre P et Q)
+            # λ = (y2 − y1) · (x2 − x1)⁻¹  mod p
+            lam = (Q.y - P.y) * mod_inverse(Q.x - P.x, p) % p
+
+        # ÉTAPE 4 : coordonnées du résultat R = (x3, y3)
+        # x3 = λ² − x1 − x2      mod p
+        # y3 = λ·(x1 − x3) − y1  mod p
+        x3 = (lam**2 - P.x - Q.x) % p
+        y3 = (lam * (P.x - x3) - P.y) % p
+        return Point(x3, y3)
+
+    
+
+
+
+    
 
     def scalar_mult(self, k: int, P: Point) -> Point:
         """Multiplication scalaire k·P par l'algorithme Double-and-Add."""

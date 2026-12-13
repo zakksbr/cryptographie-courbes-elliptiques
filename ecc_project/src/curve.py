@@ -24,14 +24,20 @@ class Point:
     def __eq__(self, other: object) -> bool:
         # TODO (Jalon 1) : deux points à l'infini sont égaux ;
         # un point à l'infini n'est égal à aucun point affine.
-        raise NotImplementedError
+        if not isinstance(other, Point):
+            return NotImplemented
+        if self.is_infinity or other.is_infinity:
+            return self.is_infinity and other.is_infinity
+        return self.x == other.x and self.y == other.y
 
     def __hash__(self) -> int:
         return hash((self.x, self.y, self.is_infinity))
 
     def __repr__(self) -> str:
         # TODO (Jalon 1) : affichage lisible, par ex. "Point(3, 6)" ou "Point(O)"
-        raise NotImplementedError
+        if self.is_infinity:
+            return "Point(O)"
+        return f"Point({self.x}, {self.y})"
 
 
 class EllipticCurve:

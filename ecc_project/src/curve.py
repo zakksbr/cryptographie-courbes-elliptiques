@@ -126,5 +126,13 @@ class EllipticCurve:
 
     def scalar_mult(self, k: int, P: Point) -> Point:
         """Multiplication scalaire k·P par l'algorithme Double-and-Add."""
-        # TODO (Jalon 2)
-        raise NotImplementedError
+        if k < 0:
+            return self.scalar_mult(-k, self.neg(P))
+        result = Point.infinity()      # résultat = O (neutre), comme 0 pour une somme
+        addend = P                     # vaudra P, 2P, 4P, 8P, ...
+        while k > 0:
+            if k & 1:                  # le bit de poids faible de k vaut 1
+                result = self.add(result, addend)
+            addend = self.add(addend, addend)   # on double
+            k >>= 1                    # on passe au bit suivant
+        return result

@@ -63,6 +63,19 @@ class TestJalon2(unittest.TestCase):
         self.assertEqual(CURVE.scalar_mult(N, G), O)
 
 
+def signer_a_la_main(d, k, message):
+    """Fabrique une signature ECDSA avec les formules du cours (sans utiliser sign).
+    Retourne (Q, (r, s)) : la clé publique et la signature."""
+    from src.ecdsa import hash_message
+    from src.secp256k1 import CURVE, G, N
+
+    Q = CURVE.scalar_mult(d, G)              # clé publique Q = d·G
+    z = hash_message(message)                # z = H(m) mod n
+    r = CURVE.scalar_mult(k, G).x % N        # r = x(k·G) mod n
+    s = mod_inverse(k, N) * (z + r * d) % N  # s = k⁻¹(z + r·d) mod n
+    return Q, (r, s)
+
+
 class TestJalon3(unittest.TestCase):
     # TODO : accord ECDH, rejet d'une clé publique invalide,
     # signature valide acceptée, message / r / s modifiés rejetés, ...
@@ -105,6 +118,57 @@ class TestJalon3(unittest.TestCase):
         chiffre = encrypt(compute_shared_secret(d_a, q_b), message)
         self.assertNotEqual(chiffre[16:], message)
         self.assertEqual(decrypt(compute_shared_secret(d_b, q_a), chiffre), message)
+
+    
+    # ---------- verify (Walid) ----------
+    D = 123456789                  # clé privée de test
+    K = 987654321                  # nonce de test
+    MESSAGE = b"Je dois 10 euros a Bob"
+
+    def setUp(self):
+        # Exécuté avant CHAQUE test : on prépare une signature correcte.
+        self.Q, (self.r, self.s) = signer_a_la_main(self.D, self.K, self.MESSAGE)
+
+    def test_verify_accepte_bonne_signature(self):
+        from src.ecdsa import verify
+        self.assertTrue(verify(self.Q, self.MESSAGE, (self.r, self.s)))
+
+    def test_verify_rejette_message_modifie(self):
+        from src.ecdsa import verify
+        self.assertFalse(verify(self.Q, b"Je dois 1000 euros a Bob", (self.r, self.s)))
+
+    def test_verify_rejette_r_modifie(self):
+        from src.ecdsa import verify
+        self.assertFalse(verify(self.Q, self.MESSAGE, (self.r + 1, self.s)))
+
+    def test_verify_rejette_s_modifie(self):
+        from src.ecdsa import verify
+        self.assertFalse(verify(self.Q, self.MESSAGE, (self.r, self.s + 1)))
+
+    def test_verify_rejette_hors_intervalle(self):
+        from src.ecdsa import verify
+        from src.secp256k1 import N
+        for sig in [(0, self.s), (self.r, 0), (N, self.s), (self.r, N), (-1, self.s)]:
+            self.assertFalse(verify(self.Q, self.MESSAGE, sig), f"signature {sig}")
+
+    def test_verify_rejette_mauvaise_cle(self):
+        from src.ecdsa import verify
+        autre_Q, _ = signer_a_la_main(self.D + 1, self.K, self.MESSAGE)
+        self.assertFalse(verify(autre_Q, self.MESSAGE, (self.r, self.s)))
+
+    def test_verify_jamais_exception(self):
+        from src.ecdsa import verify
+        # Aucune de ces entrées absurdes ne doit faire planter verify.
+        self.assertFalse(verify(self.Q, self.MESSAGE, "nimportequoi"))
+        self.assertFalse(verify(self.Q, self.MESSAGE, (self.r,)))
+        self.assertFalse(verify(None, self.MESSAGE, (self.r, self.s)))
+        self.assertFalse(verify(O, self.MESSAGE, (self.r, self.s)))
+
+    def test_verify_malleabilite(self):
+        # (r, n − s) est aussi acceptée : c'est la malléabilité d'ECDSA.
+        from src.ecdsa import verify
+        from src.secp256k1 import N
+        self.assertTrue(verify(self.Q, self.MESSAGE, (self.r, N - self.s)))
 
 
 class TestJalon4(unittest.TestCase):

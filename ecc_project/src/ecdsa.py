@@ -34,5 +34,39 @@ def sign(private_key: int, message: bytes, k_nonce: Optional[int] = None) -> Sig
 
 def verify(public_key: Point, message: bytes, signature: Signature) -> bool:
     """Vrai si et seulement si signature est valide. Ne doit jamais lever d'exception."""
-    # TODO (Jalon 3)
-    raise NotImplementedError
+    # try / except : quoi qu'on reçoive (mauvais type, signature bizarre...),
+    # la fonction répond False au lieu de planter.
+    try:
+        # 1. Séparer la signature en ses deux nombres
+        r, s = signature
+
+        # 2. Une vraie signature a toujours r et s dans [1, n-1]
+        if not (1 <= r < N and 1 <= s < N):
+            return False
+
+        # 3. La clé publique doit être un vrai point de la courbe (et pas O)
+        if public_key.is_infinity or not CURVE.is_on_curve(public_key):
+            return False
+
+        # 4. Empreinte du message : z = H(m) mod n
+        z = hash_message(message)
+
+        # 5. w = s⁻¹ mod n   (modulo N et PAS modulo P : s est un scalaire)
+        w = mod_inverse(s, N)
+
+        # 6. u1 = z·w mod n   et   u2 = r·w mod n
+        u1 = (z * w) % N
+        u2 = (r * w) % N
+
+        # 7. X = u1·G + u2·Q   (scalar_mult de Mahdi, puis add)
+        X = CURVE.add(CURVE.scalar_mult(u1, G), CURVE.scalar_mult(u2, public_key))
+
+        # 8. Si X = O, il n'a pas de x : signature refusée
+        if X.is_infinity:
+            return False
+
+        # 9. Valide si et seulement si  x(X) mod n == r
+        return X.x % N == r
+
+    except Exception:
+        return False

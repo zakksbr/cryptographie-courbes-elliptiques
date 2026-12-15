@@ -28,9 +28,23 @@ def sign(private_key: int, message: bytes, k_nonce: Optional[int] = None) -> Sig
     k_nonce permet d'imposer le nonce : réservé à la démonstration d'attaque.
     Sinon, k est tiré avec le module secrets. Recommencer si r = 0 ou s = 0.
     """
-    # TODO (Jalon 3)
-    raise NotImplementedError
+    z = hash_message(message)
+    while True:
+        if k_nonce is not None:
+            if not 1 <= k_nonce <= N - 1:
+                raise ValueError("nonce hors de [1, n-1]")
+            k = k_nonce
+        else:
+            k = secrets.randbelow(N - 1) + 1
 
+        r = CURVE.scalar_mult(k, G).x % N
+        if r != 0:
+            s = (mod_inverse(k, N) * (z + r * private_key)) % N
+            if s != 0:
+                return (r, s)
+
+        if k_nonce is not None:
+            raise ValueError("nonce imposé inutilisable (r ou s nul)")
 
 def verify(public_key: Point, message: bytes, signature: Signature) -> bool:
     """Vrai si et seulement si signature est valide. Ne doit jamais lever d'exception."""

@@ -70,7 +70,7 @@ class EllipticCurve:
         if P.is_infinity:
             return Point.infinity()
 
-        return Point(P.x, (-P.y) % self.p)
+        return Point(P.x, (-P.y) % self.p) 
 
 
 

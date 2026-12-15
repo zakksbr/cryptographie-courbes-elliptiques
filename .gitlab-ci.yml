@@ -1,11 +1,12 @@
 image: python:3.12
-tags: [‘docker’]
 
 stages:
   - test
 
 tests:
   stage: test
+  tags:
+    - docker
   before_script:
     - cd ecc_project
     - pip install -r requirements.txt

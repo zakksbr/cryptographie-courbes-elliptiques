@@ -72,3 +72,18 @@ ecc_project/
 - Outil en ligne de commande avec **argparse** (`keygen`, `sign`, `verify`, `exchange`)
 - Sérialisation JSON, codes de retour du programme
 - Travail en équipe avec Git (historique des contributions)
+
+
+## Mesure des temps : Double-and-Add contre additions successives
+
+Mesuré avec `ecc_project/mesure_temps.py`, sur secp256k1 avec le point G.
+
+| k | additions successives | Double-and-Add | rapport |
+|---|---|---|---|
+| 10³ | 0,0274 s | 0,00043 s | environ ×64 |
+| 10⁴ | 0,2797 s | 0,00052 s | environ ×540 |
+| 10⁵ | 2,793 s | 0,00069 s | environ ×4 000 |
+
+Le naïf fait k additions : son temps est multiplié par 10 quand k est multiplié par 10 (complexité O(k)). Double-and-Add fait environ log₂(k) doublages et au plus log₂(k) additions (complexité O(log k)) : son temps bouge à peine.
+
+Pour k ≈ 2²⁵⁶, le naïf demanderait environ 2²⁵⁶ additions, ce qui est impossible. Double-and-Add n'en fait qu'environ 256 doublages et au plus 256 additions.

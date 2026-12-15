@@ -24,14 +24,20 @@ class Point:
     def __eq__(self, other: object) -> bool:
         # TODO (Jalon 1) : deux points à l'infini sont égaux ;
         # un point à l'infini n'est égal à aucun point affine.
-        raise NotImplementedError
+        if not isinstance(other, Point):
+            return NotImplemented
+        if self.is_infinity or other.is_infinity:
+            return self.is_infinity and other.is_infinity
+        return self.x == other.x and self.y == other.y
 
     def __hash__(self) -> int:
         return hash((self.x, self.y, self.is_infinity))
 
     def __repr__(self) -> str:
         # TODO (Jalon 1) : affichage lisible, par ex. "Point(3, 6)" ou "Point(O)"
-        raise NotImplementedError
+        if self.is_infinity:
+            return "Point(O)"
+        return f"Point({self.x}, {self.y})"
 
 
 class EllipticCurve:
@@ -120,5 +126,13 @@ class EllipticCurve:
 
     def scalar_mult(self, k: int, P: Point) -> Point:
         """Multiplication scalaire k·P par l'algorithme Double-and-Add."""
-        # TODO (Jalon 2)
-        raise NotImplementedError
+        if k < 0:
+            return self.scalar_mult(-k, self.neg(P))
+        result = Point.infinity()      # résultat = O (neutre), comme 0 pour une somme
+        addend = P                     # vaudra P, 2P, 4P, 8P, ...
+        while k > 0:
+            if k & 1:                  # le bit de poids faible de k vaut 1
+                result = self.add(result, addend)
+            addend = self.add(addend, addend)   # on double
+            k >>= 1                    # on passe au bit suivant
+        return result

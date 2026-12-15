@@ -170,6 +170,40 @@ class TestJalon3(unittest.TestCase):
         from src.secp256k1 import N
         self.assertTrue(verify(self.Q, self.MESSAGE, (self.r, N - self.s)))
 
+    def test_sign_equation_holds(self):
+        from src.ecdsa import sign, hash_message
+        from src.math_utils import mod_inverse
+        from src.secp256k1 import CURVE, G, N
+
+        d = 123456789
+        Q = CURVE.scalar_mult(d, G)
+        message = b"bonjour"
+        r, s = sign(d, message)
+
+        self.assertTrue(1 <= r < N and 1 <= s < N)
+        z = hash_message(message)
+        w = mod_inverse(s, N)
+        X = CURVE.add(CURVE.scalar_mult(z * w % N, G),
+                      CURVE.scalar_mult(r * w % N, Q))
+        self.assertEqual(X.x % N, r)
+
+    def test_sign_same_nonce_same_r(self):
+        from src.ecdsa import sign
+
+        r1, s1 = sign(123456789, b"message 1", k_nonce=777)
+        r2, s2 = sign(123456789, b"message 2", k_nonce=777)
+        self.assertEqual(r1, r2)
+        self.assertNotEqual(s1, s2)
+
+    def test_sign_rejects_bad_nonce(self):
+        from src.ecdsa import sign
+        from src.secp256k1 import N
+
+        with self.assertRaises(ValueError):
+            sign(123456789, b"message", k_nonce=0)
+        with self.assertRaises(ValueError):
+            sign(123456789, b"message", k_nonce=N)
+
 
 class TestJalon4(unittest.TestCase):
     # TODO : l'attaque retrouve bien d ; la CLI signe et vérifie un fichier.

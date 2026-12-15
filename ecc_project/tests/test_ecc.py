@@ -66,7 +66,45 @@ class TestJalon2(unittest.TestCase):
 class TestJalon3(unittest.TestCase):
     # TODO : accord ECDH, rejet d'une clé publique invalide,
     # signature valide acceptée, message / r / s modifiés rejetés, ...
-    pass
+    def test_same_shared_key(self):
+        from src.ecdh import compute_shared_secret, generate_keypair
+
+        d_a, q_a = generate_keypair()
+        d_b, q_b = generate_keypair()
+        self.assertEqual(compute_shared_secret(d_a, q_b), compute_shared_secret(d_b, q_a))
+
+    def test_keypair_is_valid(self):
+        from src.ecdh import generate_keypair
+        from src.secp256k1 import CURVE, G, N
+
+        d, q = generate_keypair()
+        self.assertTrue(1 <= d <= N - 1)
+        self.assertTrue(CURVE.is_on_curve(q))
+        self.assertEqual(CURVE.scalar_mult(d, G), q)
+
+    def test_invalid_public_keys_rejected(self):
+        from src.ecdh import validate_public_key
+        from src.secp256k1 import CURVE, G, P
+
+        validate_public_key(G)  # une bonne clé ne lève rien
+        with self.assertRaises(ValueError):
+            validate_public_key(Point.infinity())          # O refusé
+        with self.assertRaises(ValueError):
+            validate_public_key(Point(G.x, (G.y + 1) % P))  # hors courbe
+        with self.assertRaises(ValueError):
+            validate_public_key(Point(G.x + P, G.y))        # coordonnée hors [0, p-1]
+        with self.assertRaises(ValueError):
+            validate_public_key(Point(1, 1))                # hors courbe
+
+    def test_encrypt_then_decrypt(self):
+        from src.ecdh import compute_shared_secret, decrypt, encrypt, generate_keypair
+
+        d_a, q_a = generate_keypair()
+        d_b, q_b = generate_keypair()
+        message = "Bonjour Bob".encode()
+        chiffre = encrypt(compute_shared_secret(d_a, q_b), message)
+        self.assertNotEqual(chiffre[16:], message)
+        self.assertEqual(decrypt(compute_shared_secret(d_b, q_a), chiffre), message)
 
 
 class TestJalon4(unittest.TestCase):

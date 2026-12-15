@@ -13,22 +13,34 @@ from src.secp256k1 import CURVE, G, N
 
 def generate_keypair() -> Tuple[int, Point]:
     """Retourne (d, Q) avec d tiré avec le module secrets dans [1, n-1] et Q = d·G."""
-    # TODO (Jalon 3)
-    raise NotImplementedError
+    d = secrets.randbelow(N - 1) + 1          # d dans [1, n-1] (modulo n)
+    Q = CURVE.scalar_mult(d, G)               # Q = d·G (coordonnées modulo p)
+    return d, Q
 
 
 def validate_public_key(Q: Point) -> None:
     """Lève ValueError si Q n'est pas une clé publique acceptable. Pourquoi est-ce indispensable ?"""
-    # TODO (Jalon 3)
-    raise NotImplementedError
+    # 1. Q ne doit pas être le point à l'infini O
+    if Q.is_infinity:
+        raise ValueError("clé publique invalide : point à l'infini")
+    # 2. les coordonnées doivent être dans [0, p-1]
+    if not (0 <= Q.x < CURVE.p and 0 <= Q.y < CURVE.p):
+        raise ValueError("clé publique invalide : coordonnées hors de [0, p-1]")
+    # 3. Q doit être sur la courbe
+    if not CURVE.is_on_curve(Q):
+        raise ValueError("clé publique invalide : point hors de la courbe")
+    # 4. Q doit être dans le sous-groupe d'ordre n : n·Q = O
+    if not CURVE.scalar_mult(N, Q).is_infinity:
+        raise ValueError("clé publique invalide : n·Q != O")
 
 
 def compute_shared_secret(private_key: int, peer_public_key: Point) -> bytes:
     """S = d · Q_pair, puis clé symétrique K = SHA-256(S.x codé sur 32 octets big-endian)."""
-    # TODO (Jalon 3)
-    raise NotImplementedError
-
-
+    validate_public_key(peer_public_key)                    # on refuse une clé douteuse
+    S = CURVE.scalar_mult(private_key, peer_public_key)     # S = d·Q_pair
+    if S.is_infinity:
+        raise ValueError("secret partagé invalide : S = O")
+    return hashlib.sha256(S.x.to_bytes(32, byteorder="big")).digest()
 # ---------------------------------------------------------------------------
 # FOURNI : chiffrement symétrique pédagogique (XOR avec un flux SHA-256).
 # Vous devez savoir expliquer ce code en soutenance, pas le réécrire.

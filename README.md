@@ -1,6 +1,6 @@
 # Cryptographie sur courbes elliptiques (ECC) en Python
 
-Bibliothèque de cryptographie sur courbes elliptiques écrite à partir de zéro, avec la seule bibliothèque standard de Python : arithmétique modulaire, loi de groupe, échange de clés ECDH, signature ECDSA, et attaque qui retrouve la clé privée quand un nonce est réutilisé.
+Bibliothèque de cryptographie sur courbes elliptiques écrite à partir de zéro, avec la seule bibliothèque standard de Python : arithmétique modulaire, loi de groupe, multiplication scalaire (Double-and-Add), échange de clés ECDH et signature ECDSA. Le Jalon 4 (interface en ligne de commande et attaque du nonce répété) n'a pas été réalisé.
 
 ## Auteurs
 - **Zakaria SABRI**
@@ -20,13 +20,35 @@ ecc_project/
 │   ├── ecdh.py            # échange de clés Diffie-Hellman sur courbe
 │   ├── ecdsa.py           # signature et vérification ECDSA
 │   ├── keyio.py           # sérialisation JSON des clés et signatures
-│   └── cli.py             # outil en ligne de commande (argparse)
+│   └── cli.py             # outil en ligne de commande (Jalon 4 : non réalisé)
 ├── tests/
-│   └── test_ecc.py        # tests unitaires (pytest)
-└── demo_attack.py         # récupération de la clé privée par nonce répété
+│   └── test_ecc.py        # tests unitaires (pytest) : 23 tests, jalons 1 à 3
+├── mesure_temps.py        # mesure : Double-and-Add contre additions successives
+├── demo_soutenance.py     # démonstration des jalons 1 à 3
+└── demo_attack.py         # attaque du nonce répété (Jalon 4 : non réalisé)
 ```
 
-## Notions mises en œuvre
+## Répartition du travail
+
+| Membre | Réalisé |
+|---|---|
+| **Zakaria SABRI** | Dépôt et pipeline de tests ; Euclide étendu et inverse modulaire ; `Point` (égalité, affichage) ; signature ECDSA `sign` |
+| **Walid ATRO** | Refus des courbes singulières ; `is_on_curve`, `neg`, `add` (loi de groupe) ; vérification ECDSA `verify` |
+| **Mahdiullah ZAHED** | `scalar_mult` (Double-and-Add) et mesure des temps ; ECDH (`generate_keypair`, `validate_public_key`, `compute_shared_secret`) ; démonstration |
+
+## État d'avancement
+
+| Jalon | Contenu | État |
+|---|---|---|
+| 1 | Euclide étendu, inverse modulaire, loi de groupe | fait |
+| 2 | Double-and-Add, secp256k1, mesure des temps | fait |
+| 3 | ECDH, ECDSA | fait (23 tests passent) |
+| 4 | Interface en ligne de commande, attaque du nonce répété | non réalisé |
+
+Lancer les tests : `cd ecc_project && python -m pytest tests`.
+Lancer la démonstration : `python demo_soutenance.py`.
+
+## Notions mises en œuvre (Jalons 1 à 3)
 
 ### Arithmétique modulaire
 - Congruences et anneau ℤ/nℤ
@@ -58,19 +80,16 @@ ecc_project/
 - **ECDSA** : hachage SHA-256, nonce k, r = x₁ mod n, s = k⁻¹(z + r·d) mod n
 - Vérification et **preuve mathématique** qu'une signature honnête est toujours acceptée
 - Séparation entre 𝔽ₚ (coordonnées des points) et ℤₙ (clés, nonces, signatures)
-- **Malléabilité** d'ECDSA et forme canonique « low-s »
+- **Malléabilité** d'ECDSA : (r, n − s) est aussi acceptée (observée dans les tests)
 
-### Cryptanalyse
-- **Attaque par nonce réutilisé** : retrouver k puis la clé privée d à partir de deux signatures
-- Falsification d'une signature valide sur un message choisi
-- Cas réel : la faille de la Sony PS3 (2010)
-- Contre-mesure : nonce déterministe (RFC 6979)
+### Cryptanalyse (Jalon 4 : non réalisé)
+- L'attaque par nonce réutilisé (deux signatures avec le même nonce k donnent k, puis la clé privée d) n'a pas été implémentée : `demo_attack.py` reste à écrire
+- Contexte étudié : la faille de la Sony PS3 (2010) et la contre-mesure du nonce déterministe (RFC 6979)
 
 ### Génie logiciel
 - Conception orientée objet (classes `Point` et `EllipticCurve`)
 - Tests unitaires avec **pytest**
-- Outil en ligne de commande avec **argparse** (`keygen`, `sign`, `verify`, `exchange`)
-- Sérialisation JSON, codes de retour du programme
+- Sérialisation JSON des clés (`keyio.py`, fourni) ; l'outil en ligne de commande (`cli.py`) n'a pas été réalisé
 - Travail en équipe avec Git (historique des contributions)
 
 

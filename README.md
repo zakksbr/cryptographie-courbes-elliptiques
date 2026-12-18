@@ -1,10 +1,18 @@
 # Cryptographie sur courbes elliptiques en Python
 
+## Auteurs
+
+- **Zakaria SABRI** : inverse modulaire, signature ECDSA, dépôt et tests automatiques
+- **Walid ATRO** : addition de points, vérification ECDSA
+- **Mahdiullah ZAHED** : Double-and-Add, ECDH, démo de soutenance
+
+## Le projet
+
 Quand on ouvre un site en HTTPS ou qu'on envoie des bitcoins, il y a souvent une courbe elliptique derrière. Dans ce projet, on a reprogrammé nous-mêmes ce qui se passe à l'intérieur : le calcul modulo p, l'addition de points sur une courbe, l'échange de clés ECDH et la signature ECDSA. Tout est en Python, sans aucune bibliothèque de crypto.
 
 Le dépôt contient aussi une attaque. Si quelqu'un signe deux messages différents avec le même nombre aléatoire, `demo_attack.py` retrouve sa clé privée et signe à sa place.
 
-C'est notre SAÉ du module R3.09 Cryptographie et Sécurité, en 2e année de BUT Informatique à l'IUT de Bordeaux. Le [sujet](https://ramet.gitlab.io/r3.09-crypto/sujet_sae_ecc.html) est en ligne.
+C'est notre SAÉ (Situation d'Apprentissage et d'Évaluation) du module R3.09 Cryptographie et Sécurité, en 2e année de BUT Informatique à l'IUT de Bordeaux. Le [sujet](https://ramet.gitlab.io/r3.09-crypto/sujet_sae_ecc.html) est en ligne.
 
 ## Où en est le projet
 
@@ -127,9 +135,3 @@ GitHub relance tous les tests à chaque push. Les captures de la soutenance et l
 ## Limites
 
 C'est un projet d'étude, à ne pas utiliser pour protéger de vraies données. Double-and-Add met plus ou moins de temps selon les bits de la clé, ce qui suffit à un attaquant bien placé pour en deviner une partie. Le chiffrement fourni avec le sujet n'est pas authentifié non plus : un message modifié en route est déchiffré sans aucune alerte.
-
-## Auteurs
-
-- **Zakaria SABRI** : inverse modulaire, signature ECDSA, dépôt et tests automatiques
-- **Walid ATRO** : addition de points, vérification ECDSA
-- **Mahdiullah ZAHED** : Double-and-Add, ECDH, démo de soutenance

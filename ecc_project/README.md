@@ -1,52 +1,10 @@
-# SAE — Cryptographie sur courbes elliptiques (BUT 2)
+# Détail du projet
 
-> **À lire en premier.** Seule la **soutenance** valide la SAE. Le code de ce dépôt
-> n'est pas noté en tant que tel : c'est votre **préparation** pour la soutenance.
-> Le jour J, chaque membre du trinôme devra, **seul et sans notes**, expliquer
-> n'importe quelle ligne de ce dépôt, la modifier en direct et corriger un bug
-> introduit par le jury. Un code parfait que vous ne savez pas expliquer ne vaut rien.
+Le [README principal](../README.md) présente le projet et explique comment il marche. Ici, on trouve qui a fait quoi et les captures prises pour la soutenance.
 
-## Installation
+## Qui a fait quoi
 
-```bash
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-```
-
-Python 3.10 ou plus. Aucune bibliothèque cryptographique externe n'est autorisée
-(seuls `hashlib`, `secrets`, `argparse`, `json` de la bibliothèque standard).
-
-## Contenu
-
-| Fichier | Statut | Jalon |
-|---|---|---|
-| `src/math_utils.py` | à compléter | 1 |
-| `src/curve.py` | à compléter | 1 et 2 |
-| `src/secp256k1.py` | fourni | 2 |
-| `src/ecdh.py` | à compléter (`encrypt`/`decrypt` fournis) | 3 |
-| `src/ecdsa.py` | à compléter (`hash_message` fourni) | 3 |
-| `src/keyio.py` | fourni (format JSON imposé) | 4 |
-| `verifier_conformite.py` | fourni : à lancer avant la date limite | — |
-| `.gitignore` | fourni (ne versionnez pas `.venv`, `__pycache__`) | — |
-| `src/cli.py` | à écrire | 4 |
-| `demo_attack.py` | à écrire | 4 |
-| `tests/test_ecc.py` | jalons 1-2 fournis, jalons 3-4 à écrire | 1 à 4 |
-
-## Commandes utiles
-
-```bash
-python -m pytest -v                      # points de contrôle
-python verifier_conformite.py            # noms de fichiers/fonctions conformes au squelette ?
-python demo_attack.py                    # attaque du nonce répété
-python -m src.cli keygen --out alice
-python -m src.cli sign --key alice.priv.json --file doc.pdf --out doc.sig.json
-python -m src.cli verify --pub alice.pub.json --file doc.pdf --sig doc.sig.json
-python -m src.cli exchange --message "Bonjour Bob"
-```
-
-## À compléter par le trinôme
-Chaque membre a écrit une partie du code et ses tests, et chacun doit pouvoir expliquer
-tout le dépôt.
+Ce tableau correspond aux jalons 1 à 3, ceux de la soutenance. On travaillait chacun sur sa branche, fusionnée ensuite dans `main`.
 
 | Membre | Ce qu'il a réalisé | Fichiers | Tests |
 |---|---|---|---|
@@ -54,54 +12,32 @@ tout le dépôt.
 | **Walid ATRO** | Jalon 1 : refus des courbes singulières (`__init__`), `is_on_curve`, `neg` (opposé), `add` (loi de groupe). Jalon 3 : vérification `verify` (ECDSA). | `src/curve.py` (`EllipticCurve`), `src/ecdsa.py` (`verify`) | 8 tests de `verify` |
 | **Mahdiullah ZAHED** | Jalon 2 : `scalar_mult` (Double-and-Add), mesure des temps (`mesure_temps.py`). Jalon 3 : ECDH, `generate_keypair`, `validate_public_key`, `compute_shared_secret`. Démonstration pour la soutenance (`demo_soutenance.py`). | `src/curve.py` (`scalar_mult`), `src/ecdh.py`, `mesure_temps.py`, `demo_soutenance.py` | 4 tests ECDH |
 
-Organisation : une branche par personne et par jalon, fusionnée dans `main` ;
-l'historique Git montre la contribution de chacun.
+Le jalon 4 (`src/cli.py`, `demo_attack.py` et leurs 8 tests) a été ajouté après la soutenance.
 
-## État d'avancement
+## Vérifier que tout marche
 
-| Jalon | Contenu | État |
-|---|---|---|
-| 1 | Euclide étendu, inverse modulaire, loi de groupe sur la courbe jouet p = 97 | fait |
-| 2 | Double-and-Add, courbe secp256k1, mesure des temps | fait |
-| 3 | ECDH, ECDSA (`sign`, `verify`) et leurs tests | fait |
-| 4 | Interface en ligne de commande, attaque du nonce répété | non réalisé |
+```bash
+python -m pytest                    # tous les tests
+python -m pytest tests -v           # seulement ceux de tests/test_ecc.py
+python verifier_conformite.py       # les noms correspondent-ils au squelette du sujet ?
+```
 
-## Résultats obtenus / captures
+`tests/test_ecc.py` contient 31 tests : 5 pour le jalon 1, 3 pour le jalon 2, 15 pour le jalon 3 et 8 pour le jalon 4. Les deux autres fichiers de tests nous servaient à trouver un bug plus vite. `test_interC.py` compare le code à notre version d'origine : si on change une fonction exprès, il échoue, et c'est normal. Si on change `tests/test_ecc.py`, il faut relancer `python -m test_verifT` pour mettre à jour la copie de référence.
 
-### 1. Les tests : `python -m pytest tests -v`
+## Les captures de la soutenance
 
-**23 tests passent** (jalon 1 : 5, jalon 2 : 3, jalon 3 : 15).
+Elles datent d'avant le jalon 4, d'où les 23 tests au lieu de 31.
 
-![Tests pytest](../captures/tests.png)
+Les tests :
 
-### 2. La conformité au squelette : `python verifier_conformite.py`
+![Les 23 tests des jalons 1 à 3 passent](../captures/tests.png)
 
-Le script indique « Conforme au squelette » : les noms de fichiers et de fonctions sont ceux attendus.
+La conformité au squelette fourni :
 
-![Vérification de conformité](../captures/conformite.png)
+![Le script de conformité ne signale aucune erreur](../captures/conformite.png)
 
-### 3. La démonstration : `python demo_soutenance.py --auto`
+La démo, sur la petite courbe modulo 97 puis sur secp256k1 :
 
-La démonstration montre un exemple concret de chaque jalon :
+![La démo de soutenance dans le terminal](../captures/demo.png)
 
-- Courbe jouet y² = x³ + 2x + 3 modulo 97 : 12⁻¹ = 89 ; pour P = (3, 6), 2P = (80, 10)
-  et 5P = O ; avec G = (0, 10), 13·G = (87, 70).
-- ECDH sur la courbe jouet : Alice choisit 3, Bob choisit 4 ; ils obtiennent le même secret
-  (74, 20) = 12·G, sans l'échanger.
-- ECDH sur secp256k1 : même clé de 32 octets des deux côtés, clé publique hors courbe refusée.
-- ECDSA : une signature honnête est acceptée ; un message modifié (100 → 900 euros) est refusé.
-- Double-and-Add est environ ×500 plus rapide que les additions successives pour k = 10 000.
-
-![Démonstration](../captures/demo.png)
-
-### Autres résultats
-
-- ECDSA : `r`, `s` ou une clé publique modifiés sont refusés ; `verify` ne lève jamais
-  d'exception.
-- Malléabilité observée : (r, n − s) est aussi acceptée (`test_verify_malleabilite`).
-- Mesure des temps (`mesure_temps.py`) : Double-and-Add est environ ×64 (k = 10³) à ×4 000
-  (k = 10⁵) plus rapide que les additions successives.
-
-## Extensions réalisées (facultatif)
-
-Aucune extension E1 à E5 n'a été réalisée.
+Pour réviser les maths du projet, le sujet fournissait aussi une [fiche de rappels](fiche_rappels_maths.md).

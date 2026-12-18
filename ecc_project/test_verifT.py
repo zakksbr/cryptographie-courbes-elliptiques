@@ -86,6 +86,7 @@ en bas du fichier) : on vous demandera en soutenance de les expliquer et d'en
 ajouter un en direct.
 """
 import unittest
+from pathlib import Path
 
 from src.curve import EllipticCurve, Point
 from src.math_utils import extended_gcd, mod_inverse
@@ -156,8 +157,6 @@ def signer_a_la_main(d, k, message):
 
 
 class TestJalon3(unittest.TestCase):
-    # TODO : accord ECDH, rejet d'une clé publique invalide,
-    # signature valide acceptée, message / r / s modifiés rejetés, ...
     def test_same_shared_key(self):
         from src.ecdh import compute_shared_secret, generate_keypair
 
@@ -285,8 +284,107 @@ class TestJalon3(unittest.TestCase):
 
 
 class TestJalon4(unittest.TestCase):
-    # TODO : l'attaque retrouve bien d ; la CLI signe et vérifie un fichier.
-    pass
+    M1 = b"message 1"
+    M2 = b"message 2"
+
+    def setUp(self):
+        # Un dossier temporaire par test : les clés écrites par la CLI y restent.
+        import tempfile
+
+        dossier = tempfile.TemporaryDirectory()
+        self.addCleanup(dossier.cleanup)
+        self.dossier = Path(dossier.name)
+
+    # ---------- attaque du nonce répété ----------
+    def test_attack_recovers_private_key(self):
+        from demo_attack import recover_private_key
+        from src.ecdh import generate_keypair
+        from src.ecdsa import sign
+
+        for _ in range(5):
+            d, _Q = generate_keypair()
+            k, _ = generate_keypair()
+            sig1 = sign(d, self.M1, k_nonce=k)
+            sig2 = sign(d, self.M2, k_nonce=k)
+            self.assertEqual(recover_private_key(self.M1, sig1, self.M2, sig2), d)
+            # L'ordre des deux signatures ne doit rien changer.
+            self.assertEqual(recover_private_key(self.M2, sig2, self.M1, sig1), d)
+
+    def test_attack_forges_signature(self):
+        from demo_attack import recover_private_key
+        from src.ecdh import generate_keypair
+        from src.ecdsa import sign, verify
+
+        d, Q = generate_keypair()
+        sig1 = sign(d, self.M1, k_nonce=777)
+        sig2 = sign(d, self.M2, k_nonce=777)
+        vole = recover_private_key(self.M1, sig1, self.M2, sig2)
+        self.assertTrue(verify(Q, b"message jamais signe", sign(vole, b"message jamais signe")))
+
+    def test_attack_impossible(self):
+        from demo_attack import recover_private_key
+        from src.ecdsa import sign
+
+        with self.assertRaises(ValueError):     # deux nonces différents
+            recover_private_key(self.M1, sign(5, self.M1, k_nonce=777),
+                                self.M2, sign(5, self.M2, k_nonce=778))
+        with self.assertRaises(ValueError):     # deux fois le même message
+            sig = sign(5, self.M1, k_nonce=777)
+            recover_private_key(self.M1, sig, self.M1, sig)
+
+    # ---------- ligne de commande ----------
+    def cli(self, *arguments):
+        """Lance la CLI sans rien afficher. Retourne (code de retour, texte affiché)."""
+        import contextlib
+        import io
+
+        from src.cli import main
+
+        sortie = io.StringIO()
+        with contextlib.redirect_stdout(sortie), contextlib.redirect_stderr(sortie):
+            code = main([str(a) for a in arguments])
+        return code, sortie.getvalue()
+
+    def signer_un_fichier(self):
+        """Crée les clés d'Alice, puis signe doc.txt."""
+        doc = self.dossier / "doc.txt"
+        doc.write_bytes(b"Je dois 10 euros a Bob")
+        alice, sig = self.dossier / "alice", self.dossier / "doc.sig.json"
+        self.assertEqual(self.cli("keygen", "--out", alice)[0], 0)
+        self.assertEqual(self.cli("sign", "--key", f"{alice}.priv.json",
+                                  "--file", doc, "--out", sig)[0], 0)
+        return doc, alice, sig
+
+    def test_cli_sign_then_verify(self):
+        doc, alice, sig = self.signer_un_fichier()
+        code, _ = self.cli("verify", "--pub", f"{alice}.pub.json", "--file", doc, "--sig", sig)
+        self.assertEqual(code, 0)
+
+    def test_cli_detects_modified_file(self):
+        doc, alice, sig = self.signer_un_fichier()
+        doc.write_bytes(b"Je dois 1000 euros a Bob")
+        code, _ = self.cli("verify", "--pub", f"{alice}.pub.json", "--file", doc, "--sig", sig)
+        self.assertEqual(code, 1)
+
+    def test_cli_rejects_other_public_key(self):
+        doc, _, sig = self.signer_un_fichier()
+        bob = self.dossier / "bob"
+        self.cli("keygen", "--out", bob)
+        code, _ = self.cli("verify", "--pub", f"{bob}.pub.json", "--file", doc, "--sig", sig)
+        self.assertEqual(code, 1)
+
+    def test_cli_errors_return_1(self):
+        doc, alice, sig = self.signer_un_fichier()
+        # Fichier absent, puis clé privée donnée à la place de la clé publique.
+        for pub in (self.dossier / "absent.pub.json", f"{alice}.priv.json"):
+            code, texte = self.cli("verify", "--pub", pub, "--file", doc, "--sig", sig)
+            self.assertEqual(code, 1)
+            self.assertIn("Erreur", texte)
+
+    def test_cli_exchange(self):
+        code, texte = self.cli("exchange", "--message", "Salut Bob, ça va ?")
+        self.assertEqual(code, 0)
+        self.assertIn("Message déchiffré par Bob    : Salut Bob, ça va ?", texte)
 
 
 if __name__ == "__main__":

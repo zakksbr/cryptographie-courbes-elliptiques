@@ -1,7 +1,7 @@
 """
 Classes Point et EllipticCurve sur un corps fini F_p.
 
-JALONS 1 et 2 — à compléter.
+JALONS 1 et 2.
 """
 from typing import Optional
 
@@ -22,7 +22,7 @@ class Point:
         return cls(None, None, is_infinity=True)
 
     def __eq__(self, other: object) -> bool:
-        # TODO (Jalon 1) : deux points à l'infini sont égaux ;
+        # Deux points à l'infini sont égaux ;
         # un point à l'infini n'est égal à aucun point affine.
         if not isinstance(other, Point):
             return NotImplemented
@@ -34,7 +34,7 @@ class Point:
         return hash((self.x, self.y, self.is_infinity))
 
     def __repr__(self) -> str:
-        # TODO (Jalon 1) : affichage lisible, par ex. "Point(3, 6)" ou "Point(O)"
+        # Affichage lisible, par ex. "Point(3, 6)" ou "Point(O)"
         if self.is_infinity:
             return "Point(O)"
         return f"Point({self.x}, {self.y})"
@@ -44,44 +44,35 @@ class EllipticCurve:
     """Courbe sous forme courte de Weierstrass : y^2 = x^3 + a*x + b (mod p)."""
 
     def __init__(self, p: int, a: int, b: int): # Si 4a³ + 27b² ≡ 0 (mod p), la courbe est singulière.
-        # TODO (Jalon 1) : lever ValueError si la courbe est singulière
-       
-        valeurCourbe = 4 * a**3 + 27 * b**2 
-        discriminant = valeurCourbe % p 
+        # Une courbe singulière est refusée : la loi de groupe n'y marche plus.
 
-        if  discriminant == 0 : 
+        valeurCourbe = 4 * a**3 + 27 * b**2
+        discriminant = valeurCourbe % p
+
+        if  discriminant == 0 :
             raise ValueError(" courbe singulière : 4a³ + 27b² ≡ 0 (mod p)  ")
-       
+
         self.p = p
         self.a = a % p
         self.b = b % p
-        
 
-    def is_on_curve(self, pt: Point) -> bool: # y² ≡ x³ + a·x + b (mod p) pour etre egale 
+    def is_on_curve(self, pt: Point) -> bool: # y² ≡ x³ + a·x + b (mod p) pour etre egale
         """Vrai si pt appartient à la courbe (O y appartient toujours)."""
 
-        if pt.is_infinity  : 
+        if pt.is_infinity  :
             return True
 
         gauche = (pt.y**2)% self.p
         droite = (pt.x**3 + self.a * pt.x + self.b) %self.p
-        
-        return gauche == droite 
 
+        return gauche == droite
 
-    
-
-    def neg(self, P: Point) -> Point: # on change que l'inverse de y 
+    def neg(self, P: Point) -> Point: # on change que l'inverse de y
         """Opposé de P."""
         if P.is_infinity:
             return Point.infinity()
 
-        return Point(P.x, (-P.y) % self.p) 
-
-
-
-
-    
+        return Point(P.x, (-P.y) % self.p)
 
     def add(self, P: Point, Q: Point) -> Point:
         """Loi de groupe P + Q : suivre l'algorithme en 4 étapes du sujet."""
@@ -117,12 +108,6 @@ class EllipticCurve:
         x3 = (lam**2 - P.x - Q.x) % p
         y3 = (lam * (P.x - x3) - P.y) % p
         return Point(x3, y3)
-
-    
-
-
-
-    
 
     def scalar_mult(self, k: int, P: Point) -> Point:
         """Multiplication scalaire k·P par l'algorithme Double-and-Add."""

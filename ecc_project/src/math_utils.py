@@ -1,7 +1,7 @@
 """
 Arithmétique modulaire : algorithme d'Euclide étendu et inverse modulaire.
 
-JALON 1 — à compléter.
+JALON 1.
 """
 from typing import Tuple
 

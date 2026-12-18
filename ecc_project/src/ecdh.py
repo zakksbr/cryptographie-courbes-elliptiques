@@ -1,7 +1,7 @@
 """
 Échange de clés ECDH et chiffrement symétrique pédagogique.
 
-JALON 3 — à compléter (encrypt / decrypt sont fournis).
+JALON 3 (encrypt / decrypt étaient fournis).
 """
 import hashlib
 import secrets
@@ -41,6 +41,8 @@ def compute_shared_secret(private_key: int, peer_public_key: Point) -> bytes:
     if S.is_infinity:
         raise ValueError("secret partagé invalide : S = O")
     return hashlib.sha256(S.x.to_bytes(32, byteorder="big")).digest()
+
+
 # ---------------------------------------------------------------------------
 # FOURNI : chiffrement symétrique pédagogique (XOR avec un flux SHA-256).
 # Vous devez savoir expliquer ce code en soutenance, pas le réécrire.

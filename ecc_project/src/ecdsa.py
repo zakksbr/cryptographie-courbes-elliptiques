@@ -1,7 +1,7 @@
 """
 Signature et vérification ECDSA sur secp256k1.
 
-JALON 3 — à compléter.
+JALON 3.
 Attention : d, k, z, r, s, u1, u2 se calculent modulo n, pas modulo p !
 """
 import hashlib
@@ -45,6 +45,7 @@ def sign(private_key: int, message: bytes, k_nonce: Optional[int] = None) -> Sig
 
         if k_nonce is not None:
             raise ValueError("nonce imposé inutilisable (r ou s nul)")
+
 
 def verify(public_key: Point, message: bytes, signature: Signature) -> bool:
     """Vrai si et seulement si signature est valide. Ne doit jamais lever d'exception."""

@@ -1,8 +1,8 @@
 """
-SAE ECC - Démo express (2 minutes), Jalons 1 à 3.
+SAE ECC - Démo express (2 minutes), Jalons 1 à 4.
 
-    python demo_express.py          # présentation : Entrée pour passer à la partie suivante
-    python demo_express.py --auto   # sans pause
+    python demo_soutenance.py          # présentation : Entrée pour passer à la partie suivante
+    python demo_soutenance.py --auto   # sans pause
 
 À lancer depuis le dossier ecc_project/.
 """
@@ -11,6 +11,7 @@ import subprocess
 import sys
 import time
 
+from demo_attack import recover_private_key
 from src.curve import EllipticCurve, Point
 from src.ecdh import compute_shared_secret, generate_keypair
 from src.ecdsa import sign, verify
@@ -62,6 +63,7 @@ diapo("SAE R3.09 - Cryptographie sur courbes elliptiques",
       "  Jalon 1  l'arithmétique et la loi de groupe sur la courbe",
       "  Jalon 2  la multiplication k·P (Double-and-Add)",
       "  Jalon 3  l'échange de clés ECDH et la signature ECDSA",
+      "  Jalon 4  la ligne de commande et l'attaque du nonce répété",
       "",
       "Démo : les tests, puis un exemple concret de chaque jalon.")
 pause()
@@ -74,7 +76,7 @@ proc = subprocess.run([sys.executable, "-m", "pytest", "tests", "-q", "--no-head
                       env=dict(os.environ, PYTHONUTF8="1"))
 resume = [x for x in proc.stdout.strip().splitlines() if x.strip()][-1]
 print("   " + resume)
-ok("les tests des Jalons 1, 2 et 3 passent", proc.returncode == 0)
+ok("les tests des Jalons 1 à 4 passent", proc.returncode == 0)
 pause()
 
 # -------------------------------------------------------------------- Jalon 1
@@ -138,13 +140,27 @@ ok("on change 100 en 900 euros : signature refusée", not verify(QA, b"Virement 
 ok("vérification avec la clé publique de quelqu'un d'autre : refusée", not verify(QB, msg, (r, s)))
 pause()
 
+# -------------------------------------------------------------------- Jalon 4
+diapo("Jalon 4 : attaque du nonce répété",
+      "Alice signe deux messages avec le même k.",
+      "k = (z1 - z2)·(s1 - s2)⁻¹  puis  d = (k·s1 - z1)·r⁻¹  mod n")
+m1, m2 = b"Virement de 100 euros a Bob", b"Virement de 250 euros a Alice"
+nonce, _ = generate_keypair()
+sig1, sig2 = sign(da, m1, k_nonce=nonce), sign(da, m2, k_nonce=nonce)
+ok("les deux signatures ont le même r : la faute se voit", sig1[0] == sig2[0])
+d_vole = recover_private_key(m1, sig1, m2, sig2)
+ok("on retrouve la clé privée d'Alice avec les deux signatures", d_vole == da)
+faux = b"Virement de 1000000 euros a l'attaquant"
+ok("on signe un faux message à sa place : signature acceptée", verify(QA, faux, sign(d_vole, faux)))
+pause()
+
 # ------------------------------------------------------------------- clôture
 total, bons = len(bilan), sum(bilan)
 diapo("Conclusion",
       f"{bons} vérifications réussies sur {total}.",
       "",
       "  Jalon 1 : loi de groupe        Jalon 2 : Double-and-Add",
-      "  Jalon 3 : ECDH (clé commune)   et ECDSA (signature)",
+      "  Jalon 3 : ECDH et ECDSA        Jalon 4 : nonce répété",
       "",
       "Merci. Nous sommes prêts pour vos questions.")
 sys.exit(0 if bons == total else 1)
